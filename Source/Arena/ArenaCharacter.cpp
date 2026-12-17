@@ -14,6 +14,7 @@
 #include "StaminaComponent.h"
 #include "CombatComponent.h"
 #include "CooldownComponent.h"
+#include "TimerManager.h"
 
 AArenaCharacter::AArenaCharacter()
 {
@@ -76,26 +77,66 @@ float AArenaCharacter::TakeDamage(
 	AController* EventInstigator,
 	AActor* DamageCauser)
 {
+	// 1. Front-door guard: ignore hits completely if this character is already dead
+	if (HealthComp && HealthComp->IsDead())
+	{
+		return 0.0f;
+	}
+
+	// 2. Let Unreal's base AActor damage pipeline calculate the final damage number
 	const float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
-	// 1. Only exit early if BOTH CombatComp exists AND the player is invulnerable
+	// 3. I-frame guard: ignore the hit completely if invulnerable
 	if (CombatComp && CombatComp->IsInvulnerable())
 	{
 		return 0.0f;
 	}
 
-	// 2. Subtract HP — NO return here so execution continues to Stagger below
+	// 4. Subtract HP (no early return here unless this hit actually killed them)
 	if (HealthComp && ActualDamage > 0.0f)
 	{
 		HealthComp->ApplyDamage(ActualDamage);
+
+		// 5. Killing blow check: shut down the body and skip stagger
+		if (HealthComp->IsDead())
+		{
+			HandleDeath();
+			return ActualDamage;
+		}
 	}
 
-	// 3. Apply Stagger
+	// 6. Still alive: apply (or refresh) Stagger, kill sliding momentum, and start/reset the recovery timer
+	if (CombatComp && (CombatComp->TrySetState(ECombatState::Staggered) || CombatComp->IsStaggered()))
+	{
+		GetCharacterMovement()->StopMovementImmediately();
+		GetWorldTimerManager().SetTimer(StaggerTimerHandle, this, &AArenaCharacter::EndStagger, StaggerDuration, false);
+	}
+
+	// 7. Report final damage back to whoever called ApplyDamage
+	return ActualDamage;
+}
+
+void AArenaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+}
+
+void AArenaCharacter::EndStagger()
+{
+	if (HealthComp && HealthComp->IsDead())
+	{
+		return;
+	}
+
 	if (CombatComp)
 	{
-		CombatComp->TrySetState(ECombatState::Staggered);
+		CombatComp->TrySetState(ECombatState::Idle);
 	}
+}
 
-	// 4. Always return a float at the very end
-	return ActualDamage;
+void AArenaCharacter::HandleDeath()
+{
+	GetWorldTimerManager().ClearTimer(StaggerTimerHandle);
+	GetCharacterMovement()->DisableMovement();
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }

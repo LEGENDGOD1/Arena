@@ -39,8 +39,10 @@ public:
 	/** Initialization */
 	virtual void BeginPlay() override;
 
+	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	/** Update */
 	virtual void Tick(float DeltaSeconds) override;
+
 
 	virtual float TakeDamage(
 		float DamageAmount,
@@ -55,6 +57,11 @@ public:
 	/** Returns the Camera Boom component **/
 	USpringArmComponent* GetCameraBoom() const { return CameraBoom.Get(); }
 
+	UHealthComponent* GetHealthComponent() const { return HealthComp.Get(); }
+	UStaminaComponent* GetStaminaComponent() const { return StaminaComp.Get(); }
+	UCombatComponent* GetCombatComponent() const { return CombatComp.Get(); }
+	UCooldownComponent* GetCooldownComponent() const { return CooldownComp.Get(); }
+
 protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -68,4 +75,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UCooldownComponent> CooldownComp;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
+	float StaggerDuration = 0.4f;
+
+	FTimerHandle StaggerTimerHandle;
+
+	void EndStagger();
+	void HandleDeath();
 };

@@ -79,6 +79,8 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
 	float StaggerDuration = 0.4f;
 
+
+
 	FTimerHandle StaggerTimerHandle;
 
 	void EndStagger();

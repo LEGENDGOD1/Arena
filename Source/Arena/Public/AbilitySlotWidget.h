@@ -44,6 +44,12 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> CooldownText;
 
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> SlotBorderImage;
+
+	UFUNCTION(BlueprintCallable, Category = "Cosmetics")
+	void SetSlotBorder(USlotBorderDataAsset* BorderAsset);
+
 	virtual void NativeConstruct() override;
 
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;

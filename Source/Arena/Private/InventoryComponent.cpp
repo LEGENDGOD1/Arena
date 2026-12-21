@@ -1,34 +1,46 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "InventoryComponent.h"
+#include "ItemDataAsset.h"
 
-// Sets default values for this component's properties
+// 1. Constructor
 UInventoryComponent::UInventoryComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
-
-	// ...
+	PrimaryComponentTick.bCanEverTick = false;
 }
 
-
-// Called when the game starts
-void UInventoryComponent::BeginPlay()
+// 2. AddItem
+bool UInventoryComponent::AddItem(UItemDataAsset* Item)
 {
-	Super::BeginPlay();
+	if (!Item || Items.Num() >= MaxSlots)
+	{
+		return false;
+	}
 
-	// ...
-	
+	Items.Add(Item);
+	OnInventoryUpdated.Broadcast();
+	return true;
 }
 
-
-// Called every frame
-void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+// 3. RemoveItem
+bool UInventoryComponent::RemoveItem(UItemDataAsset* Item)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
-	// ...
+	if (!Item)
+	{
+		return false;
+	}
+	const int32 RemovedIndex = Items.Find(Item);
+	if (RemovedIndex != INDEX_NONE)
+	{
+		Items.RemoveAt(RemovedIndex);
+		OnInventoryUpdated.Broadcast();
+		return true;
+	}
+	return false;
 }
 
+// 4. HasItem
+bool UInventoryComponent::HasItem(const UItemDataAsset* Item) const
+{
+	return Item && Items.Contains(Item);
+}

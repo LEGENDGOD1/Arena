@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "InventoryComponent.generated.h"
 
+class UItemDataAsset;
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryUpdated);
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class ARENA_API UInventoryComponent : public UActorComponent
@@ -16,13 +18,24 @@ public:
 	// Sets default values for this component's properties
 	UInventoryComponent();
 
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FOnInventoryUpdated OnInventoryUpdated;
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool AddItem(UItemDataAsset* Item);
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool RemoveItem(UItemDataAsset* Item);
+
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	bool HasItem(const UItemDataAsset* Item) const;
+
 protected:
-	// Called when the game starts
-	virtual void BeginPlay() override;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
+	int32 MaxSlots = 20;
 
-public:	
-	// Called every frame
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
+	TArray<TObjectPtr<UItemDataAsset>> Items;
 
-		
 };

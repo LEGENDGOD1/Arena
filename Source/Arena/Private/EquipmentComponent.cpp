@@ -1,34 +1,149 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "EquipmentComponent.h"
+#include "ItemDataAsset.h"
+#include "InventoryComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/Character.h"
 
-// Sets default values for this component's properties
+// 1. Constructor
 UEquipmentComponent::UEquipmentComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
-
-	// ...
+	PrimaryComponentTick.bCanEverTick = false;
 }
 
-
-// Called when the game starts
-void UEquipmentComponent::BeginPlay()
+// 2. GetEquippedItem
+UItemDataAsset* UEquipmentComponent::GetEquippedItem(EEquipmentSlot Slot) const
 {
-	Super::BeginPlay();
+	const TObjectPtr<UItemDataAsset>* FoundItem = EquippedItems.Find(Slot);
+	return FoundItem ? FoundItem->Get() : nullptr;
+}
 
-	// ...
+// 3. EquipItem
+UItemDataAsset* UEquipmentComponent::EquipItem(UItemDataAsset* NewItem)
+{
+	if (!NewItem || NewItem->EquipmentSlot == EEquipmentSlot::None) //->this guards against uninitialized newitem or accessing a newitem from an equipmentslot that is set to having none
+	{
+		return nullptr;
+	}
+
+	const EEquipmentSlot Slot = NewItem->EquipmentSlot;
+	UItemDataAsset* OldItem = GetEquippedItem(Slot);
+
+	if (OldItem == NewItem)
+	{
+		return nullptr;
+	}
+
+	EquippedItems.Add(Slot, NewItem);
+	UpdateSlotVisuals(Slot, NewItem);
+	OnEquipmentChanged.Broadcast(Slot, NewItem, OldItem);
+
+	return OldItem;
+}
+
+// 4. UnequipSlot
+UItemDataAsset* UEquipmentComponent::UnequipSlot(EEquipmentSlot Slot)
+{
+	if (Slot == EEquipmentSlot::None)
+	{
+		return nullptr;
+	}
+	UItemDataAsset* OldItem = GetEquippedItem(Slot);
+	if (!OldItem)
+	{
+		return nullptr;
+	}
 	
+	EquippedItems.Remove(Slot);
+	UpdateSlotVisuals(Slot, nullptr);
+	OnEquipmentChanged.Broadcast(Slot, nullptr, OldItem);
+	
+	return OldItem;
 }
 
-
-// Called every frame
-void UEquipmentComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+// 6. UnequipToInventory
+bool UEquipmentComponent::EquipFromInventory(UItemDataAsset* Item, UInventoryComponent* SourceInventory)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (!Item || !SourceInventory || !SourceInventory->HasItem(Item))
+	{
+		return false;
+	}
 
-	// ...
+	if (Item->EquipmentSlot == EEquipmentSlot::None)
+	{
+		return false;
+	}
+
+	if (!SourceInventory->RemoveItem(Item))
+	{
+		return false;
+	}
+
+	UItemDataAsset* OldItem = EquipItem(Item);
+	
+	if (OldItem) 
+	{ 
+		SourceInventory->AddItem(OldItem); }
+	
+	return true;
 }
 
+// 6. UnequipToInventory
+bool UEquipmentComponent::UnequipToInventory(EEquipmentSlot Slot, UInventoryComponent* TargetInventory)
+{
+	if (!TargetInventory || Slot == EEquipmentSlot::None)
+	{
+		return false;
+	}
+
+	UItemDataAsset*  CurrentItem = GetEquippedItem(Slot);
+
+	if (!CurrentItem)
+	{
+		return false;
+	}
+
+	if (!TargetInventory->AddItem(CurrentItem))
+	{
+		return false;
+	}
+	UnequipSlot(Slot);
+	return true;
+}
+
+// 7. UpdateSlotVisuals
+void UEquipmentComponent::UpdateSlotVisuals(EEquipmentSlot Slot, UItemDataAsset* NewItem)
+{
+	// Destroy any existing mesh in SpawnedItemMeshes for this Slot and Remove(Slot)
+	if (TObjectPtr<UStaticMeshComponent>* ExistingMesh = SpawnedItemMeshes.Find(Slot))
+	{
+		if (*ExistingMesh)
+		{
+			(*ExistingMesh)->DestroyComponent();
+		}
+		SpawnedItemMeshes.Remove(Slot);
+	}
+
+	// If unequipping or item has no 3D mesh, stop here
+	if (!NewItem || !NewItem->ItemMesh)
+	{
+		return;
+	}
+
+	// Cast GetOwner() to ACharacter*; verify OwnerCharacter and OwnerCharacter->GetMesh()
+	ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
+	if (!OwnerCharacter || !OwnerCharacter->GetMesh())
+	{
+		return;
+	}
+
+	// Spawn, configure, attach to socket, and register the new mesh component
+	UStaticMeshComponent* NewMeshComp = NewObject<UStaticMeshComponent>(OwnerCharacter);
+	NewMeshComp->SetStaticMesh(NewItem->ItemMesh);
+	NewMeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	NewMeshComp->SetupAttachment(OwnerCharacter->GetMesh(), NewItem->AttachSocketName);
+	NewMeshComp->RegisterComponent();
+
+	// Save the spawned mesh in our map so it can be cleaned up on future swaps
+	SpawnedItemMeshes.Add(Slot, NewMeshComp);
+}

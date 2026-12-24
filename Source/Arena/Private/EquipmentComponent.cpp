@@ -61,7 +61,7 @@ UItemDataAsset* UEquipmentComponent::UnequipSlot(EEquipmentSlot Slot)
 	return OldItem;
 }
 
-// 6. UnequipToInventory
+// 5. UnequipToInventory
 bool UEquipmentComponent::EquipFromInventory(UItemDataAsset* Item, UInventoryComponent* SourceInventory)
 {
 	if (!Item || !SourceInventory || !SourceInventory->HasItem(Item))
@@ -130,7 +130,6 @@ void UEquipmentComponent::UpdateSlotVisuals(EEquipmentSlot Slot, UItemDataAsset*
 		return;
 	}
 
-	// Cast GetOwner() to ACharacter*; verify OwnerCharacter and OwnerCharacter->GetMesh()
 	ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
 	if (!OwnerCharacter || !OwnerCharacter->GetMesh())
 	{

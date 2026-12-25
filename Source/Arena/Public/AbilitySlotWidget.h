@@ -47,8 +47,8 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> SlotBorderImage;
 
-	UFUNCTION(BlueprintCallable, Category = "Cosmetics")
-	void SetSlotBorder(USlotBorderDataAsset* BorderAsset);
+	//UFUNCTION(BlueprintCallable, Category = "Cosmetics")
+	// void SetSlotBorder(USlotBorderDataAsset* BorderAsset);
 
 	virtual void NativeConstruct() override;
 

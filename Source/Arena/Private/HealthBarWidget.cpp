@@ -9,7 +9,6 @@
 
 void UHealthBarWidget::InitializeHealthBar(UHealthComponent* InHealthComp)
 {
-	// Unbind from any previous component first
 	if (TrackedHealthComp)
 	{
 		TrackedHealthComp->OnHealthChanged.RemoveDynamic(this, &UHealthBarWidget::HandleHealthChanged);

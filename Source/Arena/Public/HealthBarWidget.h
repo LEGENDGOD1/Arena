@@ -9,7 +9,6 @@
 class UProgressBar;
 class UTextBlock;
 class UHealthComponent;
-class UMaterialInstanceDynamic;
 
 UCLASS()
 class ARENA_API UHealthBarWidget : public UUserWidget
@@ -37,15 +36,14 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> DamageText;
 
-	// Brief flash before the lost chunk begins breaking into shards
+	// How long the ghost bar pauses after a hit before draining
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI|Trail")
-	float TrailDelayDuration = 0.08f;
+	float TrailDelayDuration = 0.25f;
 
-	// How long it takes the lost chunk to completely vaporize
+	// How fast the ghost bar catches up to HealthBar
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI|Trail")
-	float VaporizeDuration = 0.45f;
+	float TrailInterpSpeed = 5.0f;
 
-	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual void NativeDestruct() override;
 

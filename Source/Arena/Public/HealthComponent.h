@@ -16,6 +16,8 @@ enum class EHealthStatusEffects : uint8
 	HealingDebuff
 };
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnHealthChanged, float, CurrentHealth, float, MaxHealth, float, DamageDealt);
+
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class ARENA_API UHealthComponent : public UActorComponent
 {
@@ -24,6 +26,9 @@ class ARENA_API UHealthComponent : public UActorComponent
 public:
 	// Sets default values for this component's properties
 	UHealthComponent();
+
+	UPROPERTY(BlueprintAssignable, Category = "Stats")
+	FOnHealthChanged OnHealthChanged;
 
 	UFUNCTION(BlueprintPure, Category = "Stats")
 	float GetHealthPercent() const;

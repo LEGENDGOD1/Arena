@@ -50,11 +50,14 @@ bool UHealthComponent::RegenHealth(float DeltaTime)
 	if (CurrentHealth < MaxHealth && CurrentStatusEffect == EHealthStatusEffects::None && bHpRegenerating == true)
 	{
 		CurrentHealth = FMath::Clamp(CurrentHealth + (RegenRate * DeltaTime), 0.0f, MaxHealth);
+		OnHealthChanged.Broadcast(CurrentHealth, MaxHealth, 0.0f);
+
 		if (CurrentHealth >= MaxHealth)
 		{
 			ClearHealthRegen();
 		}
 		return true;
+
 	}
 	return false;
 }
@@ -109,6 +112,8 @@ bool UHealthComponent::ApplyDamage(float Dmg)
 	}
 
 	CurrentHealth = FMath::Clamp(CurrentHealth - Dmg, 0.0f, MaxHealth);
+	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth, Dmg);
+
 	return true;
 }
 
@@ -124,4 +129,6 @@ void UHealthComponent::SetupHealth(float NewMaxHealth, float NewRegenRate)
 	{
 		RegenRate = NewRegenRate;
 	}
+
+	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth, 0.0f);
 }

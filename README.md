@@ -19,7 +19,7 @@ Instead of putting all the logic in one big Character Blueprint, I split the gam
   `InventoryComponent` is just the bag that holds item pointers. `EquipmentComponent` handles equipping items into slots, attaching the weapon mesh to the hand socket, and firing `OnEquipmentChanged` so other systems know when gear changes.
 
 - `CombatComponent`
-  Holds the combat state enum (`Idle`, `Recovering`, `Dashing`, `Attacking`, `Staggered`) and a timer for invulnerability frames. In Prototype 1, only `Idle` and `Staggered` are actually active during gameplay. The other states are written in the component for later.
+  Holds the combat state enum (`Idle`, `Recovering`, `Dashing`, `Attacking`, `Staggered`) and a timer for invulnerability frames. In Prototype 1, only `Idle` is actually active during gameplay. The other states are written in the component for later.
 
 - `StaminaComponent`
   Tracks stamina, spends it when casting, pauses regen for a set delay (`RegenDelay`), and refills over time (`RegenRate`). Also has functions to change max stamina or regen speed while the game is running.

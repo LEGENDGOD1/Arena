@@ -1,55 +1,42 @@
-# Arena — Prototype 1 (UE5 C++ Top-Down Combat Systems)
+# Arena (Prototype 1)
 
-A modular, data-driven top-down combat prototype built in **Unreal Engine 5 (C++ & Blueprints)**. Prototype 1 focuses on establishing a decoupled gameplay architecture where swappable weapon Data Assets drive meshes, animation stances, ability stats, cooldowns, resource costs, and HUD feedback end-to-end.
+Top-down combat prototype made in Unreal Engine 5 using C++ and Blueprints.
 
-<!-- Replace with your 24s demo clip or GIF (e.g., uploaded to GitHub issue/release or repo assets) -->
-![Arena Prototype 1 Demo](docs/demo_proto1.gif)
+The goal for Prototype 1 was just to get the core loop working end to end: swap weapons using Data Assets, update the mesh and animation stance, cast abilities with cooldowns and stamina costs, and deal damage to a target with a working health bar. Visuals and animations are basic on purpose so I could wrap up the systems first and save heavier features for Prototype 2.
 
----
+![Demo](docs/demo_proto1.gif)
 
-## Architecture Overview
+## Project structure
 
-Gameplay rules, state transitions, timers, and hit detection live in modular C++ `UActorComponent` classes mounted on `AArenaCharacter`. Blueprints, UMG, and Data Assets are used strictly for visual presentation, animation state machines, and tunable content—keeping worker components isolated from UI and from each other.
+Most gameplay logic is split across separate `UActorComponent` classes on `AArenaCharacter` instead of putting everything into one character class or Blueprint. Blueprints handle widget layouts, anim graphs, and picking asset defaults.
 
-### Core C++ Systems (`Source/Arena/`)
-- **Data Layer (`ItemTypes.h`, `UItemDataAsset`)**: Defines shared enums (`EEquipmentSlot`, `EWeaponType`), `FAbilitySlotData` (ID, cooldown, energy cost, damage, range, radius, icon), and static item cards (`DA_Spear`, `DA_Bow`) with zero runtime state.
-- **Inventory & Equipment (`UInventoryComponent`, `UEquipmentComponent`)**: Decouples bag storage from equipped gear slots. Handles swapping, skeletal socket mesh attachment, and broadcasts `OnEquipmentChanged` so animations and UI react without tight coupling.
-- **Combat State & Resources (`UCombatComponent`, `UStaminaComponent`, `UCooldownComponent`, `UHealthComponent`)**:
-  - `UCombatComponent`: Mutual-exclusion combat state machine (`Idle`, `Recovering`, `Dashing`, `Attacking`, `Staggered`) with `FTimerHandle`-driven invulnerability frames.
-  - `UStaminaComponent`: Energy spending, delayed regeneration (`RegenDelay`), and safe runtime stat modifiers (`SetRegenRate`, `ModifyRegenRate`, `SetMaxEnergy`) with percentage preservation.
-  - `UCooldownComponent`: Timestamp-based per-ability cooldown tracking (`AbilityID`) with spam-guarded activation and remaining-time queries.
-  - `UHealthComponent`: Damage handling, death state, and `OnHealthChanged` multicast delegate broadcasting.
-- **Attack Coordinator (`UWeaponCombatComponent`)**: Caches sibling components once in `BeginPlay()`, enforces strict cast gating (`CanAct` → weapon/slot validity → cooldown → stamina), runs `SweepMultiByChannel` melee hit detection with debug sphere visualization, and routes hits through `UGameplayStatics::ApplyDamage`.
-- **C++-Backed UI (`UHealthBarWidget`, `UAbilitySlotWidget`)**: Uses `meta = (BindWidget)` / `BindWidgetOptional`. `UHealthBarWidget` binds dynamically to `OnHealthChanged` (unbinding in `NativeDestruct`) and interpolates a delayed damage trail (`FMath::FInterpTo`) in `NativeTick`. `UAbilitySlotWidget` drives a `UMaterialInstanceDynamic` radial cooldown sweep and countdown timer.
+### C++ (`Source/Arena/`)
+- `ItemTypes.h` and `ItemDataAsset`: Holds `EEquipmentSlot`, `EWeaponType`, and `FAbilitySlotData` (ability ID, cooldown, energy cost, damage, range, radius, icon). Weapons like `DA_Spear` and `DA_Bow` are data assets with no runtime state.
+- `InventoryComponent` and `EquipmentComponent`: Inventory just stores item pointers. Equipment handles swapping items into slots, attaching the static mesh to the socket, and broadcasting `OnEquipmentChanged`.
+- `CombatComponent`: Tracks combat states (`Idle`, `Recovering`, `Dashing`, `Attacking`, `Staggered`) and timed invulnerability frames using `FTimerHandle`.
+- `StaminaComponent`: Handles energy costs, delayed regen (`RegenDelay`, `RegenRate`, `MaxEnergy`), and runtime setters/modifiers for future gear or buffs.
+- `CooldownComponent`: Tracks ability cooldowns per `AbilityID` using world-clock timestamps instead of running separate timers for every slot.
+- `HealthComponent`: Handles incoming damage, death checks, and broadcasts `OnHealthChanged`.
+- `WeaponCombatComponent`: Caches the sibling components in `BeginPlay()`, checks state, cooldown, and stamina, runs `SweepMultiByChannel` for melee hits, and calls `UGameplayStatics::ApplyDamage`.
+- `HealthBarWidget` and `AbilitySlotWidget`: C++ base classes for the UMG widgets using `BindWidget`. `HealthBarWidget` binds to `OnHealthChanged` (unbinds in `NativeDestruct`) and interpolates a delayed damage trail bar in `NativeTick`. `AbilitySlotWidget` drives the radial cooldown material and countdown text.
 
-### Blueprint / Editor Layer
-- **`BP_TopDownCharacter`**: Thin Blueprint subclass configuring character mesh, component stat defaults, and Prototype 1 input/HUD glue.
-- **`ABP_Unarmed`**: Weapon-aware animation blueprint using `Blend Poses (EWeaponType)`, `Layered blend per bone` (`clavicle_r` with Mesh Space Rotation Blend) for upper-body spear stances over grounded single-speed locomotion.
-- **`WBP_AbilityBar`, `WBP_AbilitySlot`, `WBP_HealthBar`**: UMG layout, styling, and `M_CooldownSweep` radial material.
+### Blueprints / Editor
+- `BP_TopDownCharacter`: Sets the mesh, component defaults, and currently holds the prototype input bindings and HUD setup.
+- `ABP_Unarmed`: Single walk speed (380) locomotion with upper-body weapon stances blended on `clavicle_r` using `Layered blend per bone` and `Blend Poses (EWeaponType)`.
+- `WBP_AbilityBar`, `WBP_AbilitySlot`, `WBP_HealthBar`: Widget layout, styling, and the radial cooldown material (`M_CooldownSweep`).
 
----
+## Bugs and issues I ran into
 
-## Engineering Problems Solved & Design Decisions
+- Double hits on one swing: `SweepMultiByChannel` was hitting both the target's capsule and skeletal mesh. Added a `HitActors` array per sweep to skip any actor already hit during that swing.
+- Stamina draining on failed casts: Reordered `TryUseAbilitySlot` so `CanAct()`, weapon/slot checks, and cooldown checks all run before `UseEnergy()`.
+- `TakeDamage` check order: Earlier I had the dead check at the bottom and stagger running before death, so dead targets could still trigger stagger logic on follow-up hits. Moved `IsDead()` to the top, checked i-frames before taking HP, and returned early on lethal hits after `HandleDeath()`.
+- Stamina regen not pausing: `UseEnergy()` started the delay timer without setting `bIsRegenerating = false` first, so regen kept ticking through the delay.
 
-- **Preventing Multi-Collider Double Hits**: Unreal characters expose both a Capsule and Skeletal Mesh to physics sweeps. `PerformMeleeSweep` deduplicates `FHitResult` actors per swing (`HitActors` array) before calling `ApplyDamage`, ensuring one attack never hits the same target twice.
-- **Strict Cast Gating Order**: `TryUseAbilitySlot` validates combat state, weapon slot validity, and active cooldowns *before* calling `StaminaComp->UseEnergy()`, guaranteeing rejected inputs never drain stamina.
-- **Damage Pipeline Ordering (`AArenaCharacter::TakeDamage`)**: Ordered guards strictly as `IsDead()` → `Super::TakeDamage()` → `IsInvulnerable()` → `ApplyDamage()` → lethal `HandleDeath()` (bypassing stagger) → non-lethal `Staggered` + `StopMovementImmediately()` + recovery timer.
-- **Controlled Single-Speed Locomotion**: Locked base movement speed (`380.f`) and locomotion gait in `ABP_Unarmed` so baseline positioning stays deliberate and burst mobility is reserved strictly for abilities.
-- **Intentional Scope Discipline**: Kept Prototype 1 single-player and stripped out experimental shaders/systems not yet backed by full understanding to ship a clean, verifiable vertical slice before expanding.
+## What is still rough (Prototype 2)
 
----
+Some things were left in Blueprints or kept simple so I could finish Prototype 1 without dragging it out:
 
-## Known Technical Debt & Prototype 2 Scope
-
-Prototype 1 intentionally leaves a small amount of Blueprint glue in `BP_TopDownCharacter` and `WBP_AbilityBar` to keep iteration fast. Planned upgrades for **Prototype 2**:
-
-1. **Migrate Remaining Glue to C++**: Move input bindings into `SetupPlayerInputComponent` (Enhanced Input), move HUD spawning to `AArenaPlayerController`, create a C++ `UAbilityBarWidget` base class, and replace `WBP_AbilityBar`'s `Event Tick` stamina polling with an `OnStaminaChanged` delegate.
-2. **Directional Cursor Aiming**: Project cursor position onto the character's ground plane (`DeprojectMousePositionToWorld` + `RayPlaneIntersection`) to rotate and aim abilities independently of click-to-move pathing.
-3. **Expanded Combat Mechanics**: Multi-charge ability ammo, cone-angle hit filtering, dash/mobility abilities, and weapon passives.
-4. **Separate Mob / Dummy Health Architecture**: Split player and enemy/dummy health behaviors cleanly rather than adding test flags to the shared player `UHealthComponent`.
-
----
-
-## Tech Stack
-- **Engine**: Unreal Engine 5
-- **Languages**: C++ (Core Systems & UI Logic), Blueprints / UMG / AnimBP (Presentation & Layout)
+- Move the leftover Blueprint glue to C++: input bindings into `SetupPlayerInputComponent`, HUD spawning into `PlayerController` (so enemy characters do not spawn HUDs), a C++ `AbilityBarWidget` parent class, and an `OnStaminaChanged` delegate to replace `Event Tick` polling in `WBP_AbilityBar`.
+- Cursor-aimed attacks: Right now sweeps fire along `GetActorForwardVector()`, so you have to turn around to hit behind you. In Prototype 2 I will project the mouse cursor onto the character's ground plane and aim attacks toward it without breaking click-to-move.
+- Multi-charge abilities, cone hit filtering, dashes, and weapon passives.
+- Separate mob/dummy health setup instead of adding dummy regen or immortality toggles to the player's `HealthComponent`.

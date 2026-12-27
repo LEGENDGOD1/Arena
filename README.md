@@ -81,5 +81,3 @@ I am still learning Unreal C++, so I want to be upfront about the parts I still 
 - Small logic order bugs: Many of my bugs came from check order or C++ rules, like `&&` vs `||` grouping in `if` statements, checking `IsDead()` too late, or forgetting to flip a bool before starting a timer.
 
 Right now I still lean on references when setting up new systems. For this prototype, I used Unreal docs, YouTube, and AI to help map out file structures, function names, and Unreal syntax I did not know yet, while I handled the gameplay rules, editor setup, testing, and debugging. Before starting Prototype 2, I plan to go through a structured UE5 C++ course and build smaller mechanics from scratch so writing and reading these connections becomes natural.
-
-YOU CAN SEE THE DEMO VIDEO OF THE PROJECT:

@@ -60,7 +60,7 @@ Instead of putting all the logic in one big Character Blueprint, I split the gam
 I stopped Prototype 1 here on purpose so it stays clean and finished. These are the things left to do in Prototype 2:
 
 - Proper death handling: Right now `HandleDeath()` only stops movement and turns off capsule collision. There is no `Dead` state in `CombatComponent` yet, no ragdoll or death animation, and no respawn.
-- Unused combat states: `Attacking`, `Dashing`, and `Recovering` exist in `CombatComponent` but are not hooked up to gameplay yet.
+- Unused combat states: `Attacking`, `Dashing`, `Stagger` and `Recovering` exist in `CombatComponent` but are not hooked up to gameplay yet.
 - Aiming toward the mouse: Attacks currently fire forward (`GetActorForwardVector()`), so you have to turn around to hit behind you. Next step is aiming toward the mouse cursor without breaking click-to-move.
 - Cleaning up leftover Blueprint wiring: Moving input bindings into C++ (`SetupPlayerInputComponent`), moving HUD spawning into a `PlayerController` (so enemies do not spawn HUDs), giving `WBP_AbilityBar` a C++ parent class, and replacing `Event Tick` on the stamina bar with an event delegate.
 - Separate enemy/dummy health setup: Keeping dummy regen or immortality separate instead of adding dummy flags into the player's `HealthComponent`.
@@ -76,4 +76,4 @@ I am still learning Unreal C++, so I want to be upfront about the parts I still 
 - Unreal-specific boilerplate: Knowing when to use Unreal words vs regular C++ (`TObjectPtr` vs raw pointers, forward declarations vs `#include`, or Unreal's global `ApplyDamage` vs my own component functions) still trips me up.
 - Small logic order bugs: Many of my bugs came from check order or C++ rules, like `&&` vs `||` grouping in `if` statements, checking `IsDead()` too late, or forgetting to flip a bool before starting a timer.
 
-Right now I still rely on references and guidance when setting up new systems. Before starting Prototype 2, I plan to work through a structured UE5 C++ course and build smaller mechanics from scratch without hand-holding so writing and reading these connections becomes natural.
+Right now I still lean on references when setting up new systems. For this prototype, I used Unreal docs, YouTube, and AI to help map out file structures, function names, and Unreal syntax I did not know yet, while I handled the gameplay rules, editor setup, testing, and debugging. Before starting Prototype 2, I plan to go through a structured UE5 C++ course and build smaller mechanics from scratch so writing and reading these connections becomes natural.

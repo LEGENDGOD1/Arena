@@ -12,6 +12,7 @@ class UHealthComponent;
 class UStaminaComponent;
 class UCombatComponent;
 class UCooldownComponent;
+class UWeaponCombatComponent;
 
 /**
  *  A controllable top-down perspective character
@@ -30,6 +31,7 @@ private:
 	/** Camera boom positioning the camera above the character */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USpringArmComponent> CameraBoom;
+
 
 public:
 
@@ -61,6 +63,7 @@ public:
 	UStaminaComponent* GetStaminaComponent() const { return StaminaComp.Get(); }
 	UCombatComponent* GetCombatComponent() const { return CombatComp.Get(); }
 	UCooldownComponent* GetCooldownComponent() const { return CooldownComp.Get(); }
+	UWeaponCombatComponent* GetWeaponCombatComponent() const { return WeaponCombatComp.Get(); }
 
 protected:
 
@@ -79,6 +82,8 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
 	float StaggerDuration = 0.4f;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UWeaponCombatComponent> WeaponCombatComp;
 
 
 	FTimerHandle StaggerTimerHandle;

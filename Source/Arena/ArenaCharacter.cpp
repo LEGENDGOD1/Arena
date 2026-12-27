@@ -15,6 +15,7 @@
 #include "CombatComponent.h"
 #include "CooldownComponent.h"
 #include "TimerManager.h"
+#include "WeaponCombatComponent.h"
 
 AArenaCharacter::AArenaCharacter()
 {
@@ -27,8 +28,10 @@ AArenaCharacter::AArenaCharacter()
 	bUseControllerRotationRoll = false;
 
 	// Configure character movement
+	// Configure character movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 640.f, 0.f);
+	GetCharacterMovement()->MaxWalkSpeed = 380.f;
 	GetCharacterMovement()->bConstrainToPlane = true;
 	GetCharacterMovement()->bSnapToPlaneAtStart = true;
 
@@ -51,6 +54,7 @@ AArenaCharacter::AArenaCharacter()
 	StaminaComp = CreateDefaultSubobject<UStaminaComponent>(TEXT("StaminaComp"));
 	CombatComp = CreateDefaultSubobject<UCombatComponent>(TEXT("CombatComp"));
 	CooldownComp = CreateDefaultSubobject<UCooldownComponent>(TEXT("CooldownComp"));
+	WeaponCombatComp = CreateDefaultSubobject<UWeaponCombatComponent>(TEXT("WeaponCombatComp"));
 
 	// Activate ticking in order to update the cursor every frame.
 	PrimaryActorTick.bCanEverTick = true;

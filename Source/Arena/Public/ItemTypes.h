@@ -38,4 +38,17 @@ float CooldownDuration = 1.0f;
 
 UPROPERTY(EditAnywhere, BlueprintReadOnly)
 TObjectPtr<UTexture2D> Icon = nullptr;
+
+UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability")
+float Damage = 20.0f;
+
+UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability")
+float EnergyCost = 15.0f;
+
+UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability")
+float Range = 150.0f;
+
+UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ability")
+float Radius = 60.0f;
+
 };
